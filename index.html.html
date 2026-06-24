@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI月饼接接乐 · 中秋员工福利游戏</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        'moon-gold': '#FFD700',
+        'moon-orange': '#FF8C42',
+        'night-deep': '#0a0e27',
+        'night-purple': '#1a1a3e',
+        'ai-cyan': '#00E5FF',
+        'ai-blue': '#4A90E2',
+        'lantern-red': '#E63946',
+        'autumn-amber': '#F4A261',
+        'cute-pink': '#FFB6C1',
+        'cute-purple': '#DDA0DD',
+        'cute-mint': '#98FB98',
+      },
+      fontFamily: {
+        'display': ['"Noto Serif SC"', 'serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+      },
+      animation: {
+        'float': 'float 3s ease-in-out infinite',
+        'glow': 'glow 2s ease-in-out infinite alternate',
+        'twinkle': 'twinkle 1.5s ease-in-out infinite',
+        'spin-slow': 'spin 8s linear infinite',
+        'bounce-cute': 'bounceCute 2s ease-in-out infinite',
+        'wiggle': 'wiggle 1s ease-in-out infinite',
+      }
+    }
+  }
+}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  * {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    overflow-x: hidden;
+    background: linear-gradient(180deg, #0a0e27 0%, #1a1a3e 40%, #2d1b69 70%, #0a0e27 100%);
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* 星空背景 */
+  .starfield {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle 2s ease-in-out infinite;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+
+  /* 月亮 */
+  .moon {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FFF8DC, #FFD700, #DAA520);
+    box-shadow: 
+      0 0 40px rgba(255, 215, 0, 0.6),
+      0 0 80px rgba(255, 215, 0, 0.3),
+      inset -8px -8px 20px rgba(184, 134, 11, 0.3);
+    animation: float 6s ease-in-out infinite;
+    z-index: 1;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  @keyframes glow {
+    from { box-shadow: 0 0 20px rgba(0, 229, 255, 0.5), 0 0 40px rgba(0, 229, 255, 0.2); }
+    to { box-shadow: 0 0 40px rgba(0, 229, 255, 0.8), 0 0 80px rgba(0, 229, 255, 0.4); }
+  }
+
+  @keyframes bounceCute {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+  }
+
+  /* 玻璃态效果 */
+  .glass {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  }
+
+  .glass-dark {
+    background: rgba(10, 14, 39, 0.7);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* 游戏区域 */
+  #gameCanvas {
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(10, 14, 39, 0.4) 0%, rgba(45, 27, 105, 0.3) 100%);
+    box-shadow: 
+      0 0 60px rgba(0, 229, 255, 0.1),
+      inset 0 0 40px rgba(255, 215, 0, 0.05);
+    cursor: none;
+    touch-action: none;
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* 接物篮子 */
+  .basket-glow {
+    box-shadow: 0 0 30px rgba(255, 215, 0, 0.6), 0 0 60px rgba(255, 140, 66, 0.3);
+  }
+
+  /* 飘落的灯笼 */
+  .lantern {
+    position: absolute;
+    width: 24px;
+    height: 32px;
+    background: radial-gradient(ellipse at center, #E63946, #C1121F);
+    border-radius: 50% 50% 40% 40%;
+    box-shadow: 0 0 15px rgba(230, 57, 70, 0.6);
+    animation: lanternFloat 8s ease-in-out infinite;
+  }
+
+  .lantern::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    height: 6px;
+    background: #8B4513;
+  }
+
+  .lantern::after {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 3px;
+    height: 10px;
+    background: linear-gradient(180deg, #FFD700, transparent);
+  }
+
+  @keyframes lanternFloat {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-15px) rotate(5deg); }
+  }
+
+  /* 按钮效果 */
+  .btn-primary {
+    background: linear-gradient(135deg, #FF8C42, #FFD700);
+    color: #0a0e27;
+    font-weight: 700;
+    padding: 12px 32px;
+    border-radius: 50px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(255, 140, 66, 0.4);
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(255, 140, 66, 0.6);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .btn-ai {
+    background: linear-gradient(135deg, #00E5FF, #4A90E2);
+    color: #0a0e27;
+    font-weight: 700;
+    padding: 12px 32px;
+    border-radius: 50px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0, 229, 255, 0.4);
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .btn-ai:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0, 229, 255, 0.6);
+  }
+
+  /* 分数显示 */
+  .score-display {
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 900;
+    background: linear-gradient(135deg, #FFD700, #FF8C42);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* 弹窗动画 */
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.8) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-enter {
+    animation: modalIn 0.4s ease-out;
+  }
+
+  /* 粒子效果 */
+  .particle {
+    position: absolute;
+    pointer-events: none;
+    border-radius: 50%;
+  }
+
+  /* 排行榜样式 */
+  .leaderboard-item {
+    transition: all 0.3s ease;
+  }
+
+  .leaderboard-item:hover {
+    transform: translateX(5px);
+    background: rgba(255, 215, 0, 0.1);
+  }
+
+  /* 奖励卡片 */
+  .reward-card {
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .reward-card:hover {
+    transform: translateY(-8px) scale(1.02);
+  }
+
+  /* 渐变文字 */
+  .gradient-text-gold {
+    background: linear-gradient(135deg, #FFD700 0%, #FF8C42 50%, #FFD700 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    background-size: 200% auto;
+    animation: shimmer 3s linear infinite;
+  }
+
+  .gradient-text-ai {
+    background: linear-gradient(135deg, #00E5FF 0%, #4A90E2 50%, #00E5FF 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    background-size: 200% auto;
+    animation: shimmer 3s linear infinite;
+  }
+
+  @keyframes shimmer {
+    to { background-position: 200% center; }
+  }
+
+  /* 滚动条 */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(10, 14, 39, 0.5);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #FFD700, #FF8C42);
+    border-radius: 4px;
+  }
+
+  /* 游戏物品样式 */
+  .game-item {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 28px;
+    transition: transform 0.1s;
+  }
+
+  /* 连击效果 */
+  .combo-text {
+    position: absolute;
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 900;
+    font-size: 32px;
+    pointer-events: none;
+    animation: comboFloat 1s ease-out forwards;
+  }
+
+  @keyframes comboFloat {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-60px) scale(1.5); }
+  }
+
+  /* 进度条 */
+  .progress-bar {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #FFD700, #FF8C42);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+
+  /* 云朵装饰 */
+  .cloud {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 100px;
+    filter: blur(20px);
+  }
+
+  /* 奖品库存样式 */
+  .prize-stock {
+    transition: all 0.3s ease;
+  }
+
+  .prize-stock.depleted {
+    opacity: 0.4;
+  }
+
+  .prize-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 24px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 0 6px;
+  }
+
+  /* 管理员面板 */
+  .admin-only {
+    display: none;
+  }
+
+  .admin-mode .admin-only {
+    display: block;
+  }
+
+  .admin-mode .player-only {
+    display: none;
+  }
+
+  /* 难度选择 */
+  .difficulty-btn {
+    transition: all 0.3s ease;
+  }
+
+  .difficulty-btn.active {
+    background: linear-gradient(135deg, #FF8C42, #FFD700);
+    color: #0a0e27;
+  }
+
+  /* AI特色标签 */
+  .ai-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 600;
+    background: linear-gradient(135deg, rgba(0, 229, 255, 0.2), rgba(74, 144, 226, 0.2));
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    color: #00E5FF;
+  }
+
+  /* 可爱卡片样式 */
+  .cute-card {
+    background: linear-gradient(135deg, rgba(255, 182, 193, 0.15), rgba(221, 160, 221, 0.15));
+    border: 1px solid rgba(255, 182, 193, 0.3);
+    border-radius: 16px;
+    padding: 10px;
+    transition: all 0.3s ease;
+  }
+
+  .cute-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(255, 182, 193, 0.2);
+  }
+
+  /* 物品标签 */
+  .item-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 16px;
+    font-size: 11px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+
+  .item-tag:hover {
+    transform: scale(1.05);
+  }
+
+  /* 奖品等级卡片 */
+  .prize-level-card {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 8px 10px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .prize-level-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .prize-level-card.ai::before { background: linear-gradient(90deg, #DDA0DD, #00E5FF); }
+  .prize-level-card.gold::before { background: linear-gradient(90deg, #FFD700, #FFA500); }
+  .prize-level-card.silver::before { background: linear-gradient(90deg, #C0C0C0, #E8E8E8); }
+  .prize-level-card.bronze::before { background: linear-gradient(90deg, #CD7F32, #E8B87D); }
+  .prize-level-card.participation::before { background: linear-gradient(90deg, #98FB98, #00FA9A); }
+
+  .prize-level-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.1);
+  }
+
+  /* 移动端优化 */
+  @media (max-width: 768px) {
+    .moon { width: 60px; height: 60px; top: 15px; right: 15px; }
+    .lantern { width: 20px; height: 26px; }
+    .btn-primary, .btn-ai { padding: 10px 24px; font-size: 14px; }
+  }
+
+  /* 防止移动端缩放 */
+  input, textarea, select {
+    font-size: 16px;
+  }
+
+  /* 触摸优化 */
+  button, a {
+    touch-action: manipulation;
+  }
+</style>
+</head>
+<body class="text-white">
+
+<!-- 星空背景 -->
+<div class="starfield" id="starfield"></div>
+
+<!-- 月亮 -->
+<div class="moon"></div>
+
+<!-- 装饰云朵 -->
+<div class="cloud" style="width: 200px; height: 60px; top: 15%; left: 10%;"></div>
+<div class="cloud" style="width: 150px; height: 50px; top: 25%; right: 15%;"></div>
+<div class="cloud" style="width: 180px; height: 60px; bottom: 20%; left: 5%;"></div>
+
+<!-- 飘浮的灯笼装饰 -->
+<div class="lantern" style="top: 20%; left: 8%; animation-delay: 0s;"></div>
+<div class="lantern" style="top: 60%; right: 5%; animation-delay: 2s;"></div>
+<div class="lantern" style="top: 40%; left: 3%; animation-delay: 4s;"></div>
+
+<!-- 主容器 -->
+<div class="relative z-10 min-h-screen flex flex-col items-center px-3 py-4" id="mainContainer">
+
+  <!-- 顶部标题区 -->
+  <header class="text-center mb-4 mt-2 w-full max-w-6xl">
+    <div class="flex justify-between items-center mb-2">
+      <div class="inline-block">
+        <span class="text-xs tracking-widest text-moon-gold/70 uppercase">2026 中秋员工福利</span>
+      </div>
+      <!-- 管理员入口 -->
+      <button id="adminBtn" class="text-xs text-gray-400 hover:text-ai-cyan transition-colors" onclick="toggleAdminLogin()">
+        <i class="fas fa-user-shield mr-1"></i>管理员
+      </button>
+    </div>
+    <h1 class="font-display text-4xl md:text-6xl font-black mb-2">
+      <span class="gradient-text-gold">AI月饼</span>
+      <span class="gradient-text-ai">接接乐</span>
+    </h1>
+    <p class="text-gray-300 text-xs md:text-sm max-w-2xl mx-auto mb-2">
+      <i class="fas fa-moon text-moon-gold mr-2"></i>
+      月圆人团圆 · AI创未来 · 福利享不停
+      <i class="fas fa-robot text-ai-cyan ml-2"></i>
+    </p>
+    <!-- AI企业文化融入开头 -->
+    <div class="flex flex-wrap justify-center gap-1 mb-2">
+      <span class="ai-tag"><i class="fas fa-rocket"></i> 智能创新</span>
+      <span class="ai-tag"><i class="fas fa-users"></i> 人机协作</span>
+      <span class="ai-tag"><i class="fas fa-heart"></i> 员工关怀</span>
+    </div>
+    <p class="text-xs text-gray-400 max-w-xl mx-auto">
+      用AI技术驱动企业变革，科技与人文的完美融合，每位员工都是企业最珍贵的财富
+    </p>
+  </header>
+
+  <!-- 活动公告（移到开头） -->
+  <div class="w-full max-w-6xl mb-4">
+    <div class="glass rounded-2xl p-4">
+      <h3 class="font-display font-bold text-base mb-2 flex items-center">
+        <i class="fas fa-bullhorn text-lantern-red mr-2"></i>活动公告
+      </h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <div class="p-2 rounded-lg bg-gradient-to-r from-moon-gold/10 to-moon-orange/10 border border-moon-gold/20">
+          <div class="flex items-center gap-2 mb-1">
+            <i class="fas fa-calendar text-moon-gold text-sm"></i>
+            <span class="font-bold text-xs">活动时间</span>
+          </div>
+          <p class="text-xs text-gray-400">2026年9月21日 - 2026年9月24日</p>
+        </div>
+        <div class="p-2 rounded-lg bg-gradient-to-r from-ai-cyan/10 to-ai-blue/10 border border-ai-cyan/20">
+          <div class="flex items-center gap-2 mb-1">
+            <i class="fas fa-gift text-ai-cyan text-sm"></i>
+            <span class="font-bold text-xs">奖品发放</span>
+          </div>
+          <p class="text-xs text-gray-400">活动结束后，企业微信联系公司组织与人才发展部兑换</p>
+        </div>
+        <div class="p-2 rounded-lg bg-gradient-to-r from-lantern-red/10 to-autumn-amber/10 border border-lantern-red/20">
+          <div class="flex items-center gap-2 mb-1">
+            <i class="fas fa-exclamation-circle text-lantern-red text-sm"></i>
+            <span class="font-bold text-xs">注意事项</span>
+          </div>
+          <p class="text-xs text-gray-400">每位员工仅可获奖一次，以最高分为准</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 管理员登录弹窗 -->
+  <div id="adminLoginModal" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4">
+    <div class="absolute inset-0 bg-black/60" onclick="closeAdminLogin()"></div>
+    <div class="glass-dark rounded-2xl p-6 max-w-md w-full modal-enter">
+      <h3 class="font-display text-xl font-bold mb-4 text-center">
+        <i class="fas fa-lock text-ai-cyan mr-2"></i>管理员登录
+      </h3>
+      <div class="space-y-3">
+        <div>
+          <label class="text-sm text-gray-400 mb-1 block">管理员密码</label>
+          <input type="password" id="adminPassword" class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white focus:outline-none focus:border-ai-cyan" placeholder="请输入密码" onkeypress="if(event.key==='Enter') loginAdmin()">
+        </div>
+        <div id="adminLoginError" class="text-red-400 text-sm hidden">密码错误，请重试</div>
+        <button class="btn-ai w-full" onclick="loginAdmin()">
+          <i class="fas fa-sign-in-alt mr-2"></i>登录
+        </button>
+        <p class="text-xs text-gray-500 text-center">默认密码：admin123</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 员工信息填写弹窗（游戏结束后显示） -->
+  <div id="employeeInfoModal" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4">
+    <div class="absolute inset-0 bg-black/60"></div>
+    <div class="glass-dark rounded-2xl p-6 max-w-md w-full modal-enter">
+      <h3 class="font-display text-xl font-bold mb-2 text-center">
+        <i class="fas fa-user-edit text-moon-gold mr-2"></i>奖品兑换信息
+      </h3>
+      <p class="text-sm text-gray-400 mb-4 text-center">恭喜获奖！请填写信息用于奖品兑换</p>
+      <div class="space-y-3">
+        <div>
+          <label class="text-sm text-gray-400 mb-1 block">姓名 <span class="text-red-400">*</span></label>
+          <input type="text" id="employeeName" class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white focus:outline-none focus:border-moon-gold" placeholder="请输入您的姓名">
+        </div>
+        <div>
+          <label class="text-sm text-gray-400 mb-1 block">部门 <span class="text-red-400">*</span></label>
+          <input type="text" id="employeeDepartment" class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white focus:outline-none focus:border-moon-gold" placeholder="请输入您的部门">
+        </div>
+        <div>
+          <label class="text-sm text-gray-400 mb-1 block">联系方式 <span class="text-red-400">*</span></label>
+          <input type="text" id="employeeContact" class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white focus:outline-none focus:border-moon-gold" placeholder="请输入您的手机号码">
+        </div>
+        <div id="employeeInfoError" class="text-red-400 text-sm hidden">请填写完整信息</div>
+        <div class="flex gap-3">
+          <button class="flex-1 py-3 px-4 rounded-xl bg-white/10 text-gray-300 font-bold hover:bg-white/20 transition" onclick="skipEmployeeInfo()">
+            跳过
+          </button>
+          <button class="flex-1 btn-primary" onclick="submitEmployeeInfo()">
+            <i class="fas fa-check mr-2"></i>提交信息
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 游戏主区域 -->
+  <div class="w-full max-w-6xl flex flex-col lg:flex-row gap-4">
+
+    <!-- 左侧：游戏信息面板 -->
+    <aside class="lg:w-64 flex flex-col gap-3 order-2 lg:order-1">
+
+      <!-- 玩家信息 -->
+      <div class="glass rounded-2xl p-4">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-moon-gold to-moon-orange flex items-center justify-center text-xl">
+            <i class="fas fa-user-astronaut text-night-deep"></i>
+          </div>
+          <div>
+            <p class="text-xs text-gray-400">玩家</p>
+            <p class="font-bold text-base" id="playerName">中秋玩家</p>
+            <p class="text-xs text-gray-400" id="playerDept">欢乐游戏模式</p>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-gray-300"><i class="fas fa-star text-moon-gold mr-1"></i> 当前分数</span>
+            <span class="score-display text-xl" id="currentScore">0</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-gray-300"><i class="fas fa-fire text-moon-orange mr-1"></i> 连击</span>
+            <span class="text-moon-orange font-bold text-base" id="comboCount">x0</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-gray-300"><i class="fas fa-clock text-ai-cyan mr-1"></i> 剩余时间</span>
+            <span class="text-ai-cyan font-bold text-base" id="timeLeft">60s</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="timeBar" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 游戏规则 - 可爱新版 -->
+      <div class="glass rounded-2xl p-4">
+        <h3 class="font-display font-bold text-base mb-2 flex items-center">
+          <span class="text-xl mr-2">🎮</span> 玩法指南
+        </h3>
+        
+        <!-- 操作说明 - 可爱卡片 -->
+        <div class="cute-card mb-3">
+          <div class="flex items-start gap-2">
+            <div class="text-2xl animate-bounce-cute">👆</div>
+            <div>
+              <p class="text-cute-pink font-bold text-sm mb-1">怎么玩？</p>
+              <p class="text-xs text-gray-300 leading-relaxed">
+                动动手指或鼠标，移动小篮子<br>
+                接住天上掉落的月饼吧～<br>
+                <span class="text-moon-gold">连击越多，加分越多哦！</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 物品分值 - 标签式展示 -->
+        <div class="space-y-2">
+          <p class="text-xs text-gray-400 mb-2 flex items-center gap-1">
+            <span>🎁</span> 接到什么得什么分
+          </p>
+          <div class="flex flex-wrap gap-1">
+            <span class="item-tag bg-moon-gold/20 text-moon-gold border border-moon-gold/30">
+              🥮 月饼 +10
+            </span>
+            <span class="item-tag bg-ai-cyan/20 text-ai-cyan border border-ai-cyan/30">
+              🤖 AI月饼 +20
+            </span>
+            <span class="item-tag bg-lantern-red/20 text-lantern-red border border-lantern-red/30">
+              🏮 灯笼 +15
+            </span>
+            <span class="item-tag bg-purple-400/20 text-purple-300 border border-purple-400/30">
+              💎 宝石 +50
+            </span>
+            <span class="item-tag bg-yellow-400/20 text-yellow-300 border border-yellow-400/30">
+              ⚡ 能量 +30
+            </span>
+            <span class="item-tag bg-red-500/20 text-red-400 border border-red-500/30">
+              💣 炸弹 -20
+            </span>
+          </div>
+        </div>
+
+        <!-- 小贴士 -->
+        <div class="mt-3 p-2 rounded-lg bg-cute-mint/10 border border-cute-mint/20">
+          <p class="text-xs text-cute-mint flex items-center gap-2">
+            <span class="text-base">💡</span>
+            <span>小贴士：避开炸弹，专注接月饼，分数会越来越高哦～</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- 游戏奖励 - 可爱新版（玩家可见） -->
+      <div class="glass rounded-2xl p-4 player-only">
+        <h3 class="font-display font-bold text-base mb-2 flex items-center">
+          <span class="text-xl mr-2">🏆</span> 奖品一览
+        </h3>
+        
+        <!-- 奖品等级卡片 -->
+        <div class="space-y-2">
+          <div class="prize-level-card ai">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">🏆</span>
+                <div>
+                  <p class="font-bold text-sm text-cute-purple">AI大奖</p>
+                  <p class="text-xs text-gray-400">超厉害的你</p>
+                </div>
+              </div>
+              <span class="text-xs text-cute-purple font-bold">800+分</span>
+            </div>
+          </div>
+
+          <div class="prize-level-card gold">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">🥇</span>
+                <div>
+                  <p class="font-bold text-sm text-moon-gold">金奖</p>
+                  <p class="text-xs text-gray-400">表现很棒呢</p>
+                </div>
+              </div>
+              <span class="text-xs text-moon-gold font-bold">500+分</span>
+            </div>
+          </div>
+
+          <div class="prize-level-card silver">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">🥈</span>
+                <div>
+                  <p class="font-bold text-sm text-gray-300">银奖</p>
+                  <p class="text-xs text-gray-400">继续加油呀</p>
+                </div>
+              </div>
+              <span class="text-xs text-gray-300 font-bold">300+分</span>
+            </div>
+          </div>
+
+          <div class="prize-level-card bronze">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">🥉</span>
+                <div>
+                  <p class="font-bold text-sm text-autumn-amber">铜奖</p>
+                  <p class="text-xs text-gray-400">不错的开始</p>
+                </div>
+              </div>
+              <span class="text-xs text-autumn-amber font-bold">100+分</span>
+            </div>
+          </div>
+
+          <div class="prize-level-card participation">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">🎁</span>
+                <div>
+                  <p class="font-bold text-sm text-cute-mint">参与奖</p>
+                  <p class="text-xs text-gray-400">来了就有奖</p>
+                </div>
+              </div>
+              <span class="text-xs text-cute-mint font-bold">0+分</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 温馨提示 -->
+        <div class="mt-3 p-2 rounded-lg bg-cute-pink/10 border border-cute-pink/20 text-center">
+          <p class="text-xs text-cute-pink flex items-center justify-center gap-1">
+            <span>💝</span>
+            <span>奖品有限，先到先得哦～</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- 游戏奖励（管理员可见版本） -->
+      <div class="glass rounded-2xl p-4 admin-only">
+        <h3 class="font-display font-bold text-base mb-2 flex items-center">
+          <i class="fas fa-gift text-lantern-red mr-2"></i>游戏奖励（库存管理）
+        </h3>
+        <div class="space-y-2 text-sm">
+          <div id="prize-ai" class="prize-stock flex justify-between items-center p-2 rounded-lg bg-gradient-to-r from-purple-500/20 to-ai-cyan/20">
+            <span class="flex items-center gap-2"><span>🏆</span> AI大奖</span>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-400">800+分</span>
+              <span class="prize-badge bg-purple-500/30 text-purple-300" id="stock-ai">10/10</span>
+            </div>
+          </div>
+          <div id="prize-gold" class="prize-stock flex justify-between items-center p-2 rounded-lg bg-white/5">
+            <span class="flex items-center gap-2"><span class="text-yellow-400">🥇</span> 金奖</span>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-400">500+分</span>
+              <span class="prize-badge bg-yellow-500/30 text-yellow-300" id="stock-gold">20/20</span>
+            </div>
+          </div>
+          <div id="prize-silver" class="prize-stock flex justify-between items-center p-2 rounded-lg bg-white/5">
+            <span class="flex items-center gap-2"><span class="text-gray-300">🥈</span> 银奖</span>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-400">300+分</span>
+              <span class="prize-badge bg-gray-400/30 text-gray-200" id="stock-silver">30/30</span>
+            </div>
+          </div>
+          <div id="prize-bronze" class="prize-stock flex justify-between items-center p-2 rounded-lg bg-white/5">
+            <span class="flex items-center gap-2"><span class="text-yellow-600">🥉</span> 铜奖</span>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-400">100+分</span>
+              <span class="prize-badge bg-yellow-700/30 text-yellow-600" id="stock-bronze">50/50</span>
+            </div>
+          </div>
+          <div id="prize-participation" class="prize-stock flex justify-between items-center p-2 rounded-lg bg-white/5">
+            <span class="flex items-center gap-2"><span>🎁</span> 参与奖</span>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-400">0+分</span>
+              <span class="prize-badge bg-green-500/30 text-green-300" id="stock-participation">100/100</span>
+            </div>
+          </div>
+        </div>
+        <div class="mt-3 flex gap-2">
+          <button class="flex-1 py-2 px-3 rounded-lg bg-ai-cyan/20 text-ai-cyan text-xs hover:bg-ai-cyan/30 transition" onclick="resetPrizeStock()">
+            <i class="fas fa-redo mr-1"></i>重置库存
+          </button>
+          <button class="flex-1 py-2 px-3 rounded-lg bg-green-500/20 text-green-300 text-xs hover:bg-green-500/30 transition" onclick="exportWinners()">
+            <i class="fas fa-file-excel mr-1"></i>导出获奖名单
+          </button>
+        </div>
+      </div>
+
+      <!-- 难度设置（管理员可见） -->
+      <div class="glass rounded-2xl p-4 admin-only">
+        <h3 class="font-display font-bold text-base mb-2 flex items-center">
+          <i class="fas fa-sliders-h text-moon-orange mr-2"></i>难度设置
+        </h3>
+        <div class="space-y-3">
+          <div>
+            <label class="text-sm text-gray-400 mb-2 block">游戏难度</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button class="difficulty-btn py-2 px-3 rounded-lg bg-white/10 text-sm" data-difficulty="easy" onclick="setDifficulty('easy')">简单</button>
+              <button class="difficulty-btn py-2 px-3 rounded-lg bg-white/10 text-sm active" data-difficulty="normal" onclick="setDifficulty('normal')">普通</button>
+              <button class="difficulty-btn py-2 px-3 rounded-lg bg-white/10 text-sm" data-difficulty="hard" onclick="setDifficulty('hard')">困难</button>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-white/10">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-sm text-gray-400">炸弹比例</span>
+              <span class="text-sm text-red-400" id="bombRatioDisplay">25%</span>
+            </div>
+            <input type="range" id="bombRatio" min="10" max="50" value="25" class="w-full" oninput="updateBombRatio(this.value)">
+          </div>
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-sm text-gray-400">掉落速度</span>
+              <span class="text-sm text-ai-cyan" id="speedDisplay">1.0x</span>
+            </div>
+            <input type="range" id="gameSpeed" min="50" max="200" value="100" class="w-full" oninput="updateGameSpeed(this.value)">
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 中间：游戏画布 -->
+    <main class="flex-1 flex flex-col items-center order-1 lg:order-2">
+      <div class="relative w-full" style="max-width: 700px;">
+        <canvas id="gameCanvas" width="700" height="500"></canvas>
+
+        <!-- 开始界面 -->
+        <div id="startScreen" class="absolute inset-0 flex flex-col items-center justify-center rounded-2xl glass-dark">
+          <div class="text-center p-4">
+            <div class="text-5xl md:text-7xl mb-3 animate-float">🌕</div>
+            <h2 class="font-display text-2xl md:text-4xl font-black gradient-text-gold mb-2">中秋AI盛宴</h2>
+            <p class="text-gray-300 mb-4 text-sm max-w-md">
+              移动鼠标/手指控制篮子接住月饼，<br>
+              连续接住月饼还有额外加分！<br>
+              避开炸弹，赢取中秋福利大奖！
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2 justify-center">
+              <button class="btn-primary" onclick="startGame()">
+                <i class="fas fa-play mr-2"></i>开始游戏
+              </button>
+              <button class="btn-ai" onclick="showLeaderboard()">
+                <i class="fas fa-trophy mr-2"></i>排行榜
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 游戏结束界面 -->
+        <div id="endScreen" class="absolute inset-0 flex flex-col items-center justify-center rounded-2xl glass-dark hidden">
+          <div class="text-center p-4 modal-enter">
+            <div id="endIcon" class="text-5xl md:text-7xl mb-3">🎉</div>
+            <h2 class="font-display text-xl md:text-3xl font-black mb-2" id="endTitle">游戏结束</h2>
+            <p class="text-gray-300 mb-3 text-sm">你的最终得分</p>
+            <div class="score-display text-4xl md:text-6xl font-black mb-3" id="finalScore">0</div>
+            <div id="rewardSection" class="mb-4">
+              <div class="glass rounded-xl p-3 inline-block">
+                <p class="text-sm text-gray-400 mb-1">获得奖励</p>
+                <p class="text-lg font-bold" id="rewardText">参与奖</p>
+                <p class="text-sm text-gray-300 mt-1" id="rewardDesc">感谢参与！</p>
+                <div id="prizeStatus" class="mt-2"></div>
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2 justify-center">
+              <button class="btn-primary" onclick="startGame()">
+                <i class="fas fa-redo mr-2"></i>再玩一次
+              </button>
+              <button class="btn-ai" onclick="shareScore()">
+                <i class="fas fa-share-alt mr-2"></i>分享成绩
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 排行榜界面 -->
+        <div id="leaderboardScreen" class="absolute inset-0 flex flex-col items-center justify-center rounded-2xl glass-dark hidden overflow-y-auto">
+          <div class="text-center p-4 w-full modal-enter">
+            <h2 class="font-display text-xl md:text-3xl font-black gradient-text-gold mb-3">
+              <i class="fas fa-trophy mr-2"></i>英雄榜
+            </h2>
+            <div class="space-y-2 mb-4 max-h-64 overflow-y-auto pr-2" id="leaderboardList">
+              <!-- 动态生成 -->
+            </div>
+            <button class="btn-primary" onclick="closeLeaderboard()">
+              <i class="fas fa-arrow-left mr-2"></i>返回
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 游戏控制提示 -->
+      <div class="mt-3 flex items-center gap-2 text-sm text-gray-400">
+        <span><i class="fas fa-arrows-alt-h text-moon-gold"></i> 移动控制</span>
+      </div>
+    </main>
+
+    <!-- 右侧：中秋祝福和统计 -->
+    <aside class="lg:w-64 flex flex-col gap-3 order-3">
+
+      <!-- 中秋祝福 -->
+      <div class="glass rounded-2xl p-4 text-center">
+        <div class="text-3xl mb-2">🐰</div>
+        <h3 class="font-display font-bold text-base mb-2 gradient-text-gold">中秋寄语</h3>
+        <p class="text-sm text-gray-300 leading-relaxed">
+          "海上生明月，天涯共此时"<br>
+          <span class="text-xs text-gray-400 mt-2 block">
+            在这个团圆的节日里，<br>
+            愿AI之光照亮每位员工的未来，<br>
+            让科技温暖每一颗心。
+          </span>
+        </p>
+      </div>
+
+      <!-- 活动统计（管理员可见） -->
+      <div class="glass rounded-2xl p-4 admin-only">
+        <h3 class="font-display font-bold text-base mb-2 flex items-center">
+          <i class="fas fa-chart-line text-moon-orange mr-2"></i>活动统计
+        </h3>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="text-center p-2 rounded-lg bg-white/5">
+            <p class="text-xl font-bold text-moon-gold" id="totalPlayers">0</p>
+            <p class="text-xs text-gray-400">参与人数</p>
+          </div>
+          <div class="text-center p-2 rounded-lg bg-white/5">
+            <p class="text-xl font-bold text-ai-cyan" id="totalGames">0</p>
+            <p class="text-xs text-gray-400">游戏次数</p>
+          </div>
+          <div class="text-center p-2 rounded-lg bg-white/5">
+            <p class="text-xl font-bold text-moon-orange" id="highestScore">0</p>
+            <p class="text-xs text-gray-400">最高分</p>
+          </div>
+          <div class="text-center p-2 rounded-lg bg-white/5">
+            <p class="text-xl font-bold text-lantern-red" id="mooncakesCaught">0</p>
+            <p class="text-xs text-gray-400">月饼接住</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 获奖名单预览（管理员可见） -->
+      <div class="glass rounded-2xl p-4 admin-only">
+        <h3 class="font-display font-bold text-base mb-2 flex items-center">
+          <i class="fas fa-list text-ai-cyan mr-2"></i>获奖名单预览
+        </h3>
+        <div class="space-y-2 max-h-48 overflow-y-auto pr-2" id="winnersPreview">
+          <p class="text-xs text-gray-400 text-center">暂无获奖记录</p>
+        </div>
+        <button class="w-full mt-2 py-2 px-3 rounded-lg bg-green-500/20 text-green-300 text-xs hover:bg-green-500/30 transition" onclick="exportWinners()">
+          <i class="fas fa-file-excel mr-1"></i>导出Excel获奖清单
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 底部 -->
+  <footer class="mt-6 text-center text-gray-400 text-sm">
+    <p class="mb-2">
+      <i class="fas fa-moon text-moon-gold mr-1"></i>
+      中秋AI月饼接接乐，中企集团员工福利特别版
+      <i class="fas fa-robot text-ai-cyan ml-1"></i>
+    </p>
+    <p class="text-xs text-gray-500">Powered by AI Future · 智创美好明天</p>
+  </footer>
+</div>
+
+<!-- 提示弹窗 -->
+<div id="toast" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 hidden">
+  <div class="glass-dark rounded-xl px-4 py-2 flex items-center gap-2">
+    <i class="fas fa-info-circle text-ai-cyan text-lg"></i>
+    <span id="toastText" class="text-sm"></span>
+  </div>
+</div>
+
+<script>
+// ==================== 星空生成 ====================
+const starfield = document.getElementById('starfield');
+for (let i = 0; i < 80; i++) {
+  const star = document.createElement('div');
+  star.className = 'star';
+  star.style.width = Math.random() * 3 + 'px';
+  star.style.height = star.style.width;
+  star.style.left = Math.random() * 100 + '%';
+  star.style.top = Math.random() * 100 + '%';
+  star.style.animationDelay = Math.random() * 2 + 's';
+  starfield.appendChild(star);
+}
+
+// ==================== 响应式画布调整 ====================
+function resizeCanvas() {
+  const canvas = document.getElementById('gameCanvas');
+  const container = canvas.parentElement;
+  const maxWidth = Math.min(container.clientWidth, 700);
+  const aspectRatio = 500 / 700;
+  
+  canvas.style.width = maxWidth + 'px';
+  canvas.style.height = (maxWidth * aspectRatio) + 'px';
+}
+
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('load', resizeCanvas);
+
+// ==================== 管理员系统 ====================
+let isAdmin = false;
+const ADMIN_PASSWORD = 'admin123';
+
+function toggleAdminLogin() {
+  if (isAdmin) {
+    isAdmin = false;
+    document.getElementById('mainContainer').classList.remove('admin-mode');
+    document.getElementById('adminBtn').innerHTML = '<i class="fas fa-user-shield mr-1"></i>管理员';
+    showToast('已退出管理员模式');
+  } else {
+    document.getElementById('adminLoginModal').classList.remove('hidden');
+    document.getElementById('adminPassword').value = '';
+    document.getElementById('adminLoginError').classList.add('hidden');
+  }
+}
+
+function closeAdminLogin() {
+  document.getElementById('adminLoginModal').classList.add('hidden');
+}
+
+function loginAdmin() {
+  const password = document.getElementById('adminPassword').value;
+  if (password === ADMIN_PASSWORD) {
+    isAdmin = true;
+    document.getElementById('mainContainer').classList.add('admin-mode');
+    document.getElementById('adminBtn').innerHTML = '<i class="fas fa-user-check mr-1"></i>管理员(已登录)';
+    closeAdminLogin();
+    showToast('管理员登录成功！');
+    updateWinnersPreview();
+  } else {
+    document.getElementById('adminLoginError').classList.remove('hidden');
+  }
+}
+
+// ==================== 奖品库存管理 ====================
+const prizeConfig = {
+  'ai': { total: 10, remaining: 10, name: 'AI大奖', minScore: 800, icon: '🏆', desc: '获得AI智能手表 + 中秋礼盒!' },
+  'gold': { total: 20, remaining: 20, name: '金奖', minScore: 500, icon: '🥇', desc: '获得精美中秋礼盒 + 200元购物卡' },
+  'silver': { total: 30, remaining: 30, name: '银奖', minScore: 300, icon: '🥈', desc: '获得中秋月饼礼盒 + 100元购物卡' },
+  'bronze': { total: 50, remaining: 50, name: '铜奖', minScore: 100, icon: '🥉', desc: '获得中秋小礼盒 + 50元购物卡' },
+  'participation': { total: 100, remaining: 100, name: '参与奖', minScore: 0, icon: '🎁', desc: '获得中秋祝福卡片一份' }
+};
+
+function loadPrizeStock() {
+  const saved = localStorage.getItem('prizeStock');
+  if (saved) {
+    const savedStock = JSON.parse(saved);
+    for (const key in prizeConfig) {
+      if (savedStock[key] !== undefined) {
+        prizeConfig[key].remaining = savedStock[key];
+      }
+    }
+  }
+  updatePrizeStockUI();
+}
+
+function savePrizeStock() {
+  const stock = {};
+  for (const key in prizeConfig) {
+    stock[key] = prizeConfig[key].remaining;
+  }
+  localStorage.setItem('prizeStock', JSON.stringify(stock));
+}
+
+function resetPrizeStock() {
+  if (confirm('确定要重置所有奖品库存吗？')) {
+    for (const key in prizeConfig) {
+      prizeConfig[key].remaining = prizeConfig[key].total;
+    }
+    savePrizeStock();
+    updatePrizeStockUI();
+    showToast('奖品库存已重置！');
+  }
+}
+
+function updatePrizeStockUI() {
+  for (const key in prizeConfig) {
+    const prize = prizeConfig[key];
+    const stockElement = document.getElementById(`stock-${key}`);
+    const prizeElement = document.getElementById(`prize-${key}`);
+    
+    if (stockElement) {
+      stockElement.textContent = `${prize.remaining}/${prize.total}`;
+      
+      if (prize.remaining === 0) {
+        stockElement.classList.remove('bg-green-500/30', 'text-green-300', 'bg-orange-500/30', 'text-orange-300');
+        stockElement.classList.add('bg-red-500/30', 'text-red-300');
+        prizeElement.classList.add('depleted');
+      } else if (prize.remaining <= prize.total * 0.2) {
+        stockElement.classList.remove('bg-green-500/30', 'text-green-300', 'bg-red-500/30', 'text-red-300');
+        stockElement.classList.add('bg-orange-500/30', 'text-orange-300');
+      } else {
+        stockElement.classList.remove('bg-red-500/30', 'text-red-300', 'bg-orange-500/30', 'text-orange-300');
+        stockElement.classList.add('bg-green-500/30', 'text-green-300');
+      }
+    }
+  }
+}
+
+function checkAndAwardPrize(score) {
+  const prizeOrder = ['ai', 'gold', 'silver', 'bronze', 'participation'];
+  
+  for (const key of prizeOrder) {
+    const prize = prizeConfig[key];
+    if (score >= prize.minScore && prize.remaining > 0) {
+      prize.remaining--;
+      savePrizeStock();
+      updatePrizeStockUI();
+      return {
+        awarded: true,
+        prize: prize,
+        remaining: prize.remaining
+      };
+    }
+  }
+  
+  return {
+    awarded: false,
+    prize: null
+  };
+}
+
+function getPrizeLevel(score) {
+  const prizeOrder = ['ai', 'gold', 'silver', 'bronze', 'participation'];
+  for (const key of prizeOrder) {
+    if (score >= prizeConfig[key].minScore) {
+      return prizeConfig[key];
+    }
+  }
+  return prizeConfig['participation'];
+}
+
+// ==================== 获奖名单管理 ====================
+function getWinnersList() {
+  const stored = localStorage.getItem('winnersList');
+  if (stored) {
+    return JSON.parse(stored);
+  }
+  return [];
+}
+
+function saveWinner(employee, score, prize) {
+  const winners = getWinnersList();
+  
+  const existingIndex = winners.findIndex(w => 
+    w.name === employee.name && 
+    w.department === employee.department && 
+    w.contact === employee.contact
+  );
+  
+  if (existingIndex !== -1) {
+    if (score > winners[existingIndex].score) {
+      winners[existingIndex].score = score;
+      winners[existingIndex].prize = prize.name;
+      winners[existingIndex].date = new Date().toISOString().split('T')[0];
+    }
+  } else {
+    winners.push({
+      name: employee.name,
+      department: employee.department,
+      contact: employee.contact,
+      score: score,
+      prize: prize.name,
+      date: new Date().toISOString().split('T')[0]
+    });
+  }
+  
+  localStorage.setItem('winnersList', JSON.stringify(winners));
+  updateWinnersPreview();
+}
+
+function updateWinnersPreview() {
+  const winners = getWinnersList();
+  const previewElement = document.getElementById('winnersPreview');
+  
+  if (winners.length === 0) {
+    previewElement.innerHTML = '<p class="text-xs text-gray-400 text-center">暂无获奖记录</p>';
+    return;
+  }
+  
+  winners.sort((a, b) => b.score - a.score);
+  
+  let html = '';
+  winners.slice(0, 10).forEach((winner, index) => {
+    const prizeColor = winner.prize === 'AI大奖' ? 'text-purple-300' : 
+                       winner.prize === '金奖' ? 'text-yellow-300' : 
+                       winner.prize === '银奖' ? 'text-gray-300' : 
+                       winner.prize === '铜奖' ? 'text-yellow-600' : 'text-green-300';
+    
+    html += `
+      <div class="flex items-center justify-between p-2 rounded-lg bg-white/5 text-xs">
+        <div>
+          <p class="font-bold">${winner.name}</p>
+          <p class="text-gray-400">${winner.department}</p>
+        </div>
+        <div class="text-right">
+          <p class="${prizeColor} font-bold">${winner.prize}</p>
+          <p class="text-gray-400">${winner.score}分</p>
+        </div>
+      </div>
+    `;
+  });
+  
+  previewElement.innerHTML = html;
+}
+
+function exportWinners() {
+  const winners = getWinnersList();
+  
+  if (winners.length === 0) {
+    showToast('暂无获奖记录可导出');
+    return;
+  }
+  
+  winners.sort((a, b) => b.score - a.score);
+  
+  const excelData = winners.map((winner, index) => ({
+    '排名': index + 1,
+    '姓名': winner.name,
+    '部门': winner.department,
+    '联系方式': winner.contact,
+    '最高分数': winner.score,
+    '获奖类型': winner.prize,
+    '获奖日期': winner.date
+  }));
+  
+  const ws = XLSX.utils.json_to_sheet(excelData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '获奖名单');
+  
+  ws['!cols'] = [
+    { wch: 8 },
+    { wch: 12 },
+    { wch: 20 },
+    { wch: 15 },
+    { wch: 10 },
+    { wch: 12 },
+    { wch: 12 }
+  ];
+  
+  const fileName = `中秋AI月饼接接乐_获奖名单_${new Date().toISOString().split('T')[0]}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+  
+  showToast('获奖名单已导出到本地！');
+}
+
+// ==================== 难度设置 ====================
+let difficultySettings = {
+  easy: { bombWeight: 15, speedMultiplier: 0.8, spawnInterval: 1000 },
+  normal: { bombWeight: 25, speedMultiplier: 1.0, spawnInterval: 800 },
+  hard: { bombWeight: 40, speedMultiplier: 1.3, spawnInterval: 600 }
+};
+
+let currentDifficulty = 'normal';
+let customBombRatio = 25;
+let customSpeedMultiplier = 1.0;
+
+function setDifficulty(difficulty) {
+  currentDifficulty = difficulty;
+  
+  document.querySelectorAll('.difficulty-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  document.querySelector(`[data-difficulty="${difficulty}"]`).classList.add('active');
+  
+  const settings = difficultySettings[difficulty];
+  customBombRatio = settings.bombWeight;
+  customSpeedMultiplier = settings.speedMultiplier;
+  
+  document.getElementById('bombRatio').value = settings.bombWeight;
+  document.getElementById('bombRatioDisplay').textContent = settings.bombWeight + '%';
+  document.getElementById('gameSpeed').value = settings.speedMultiplier * 100;
+  document.getElementById('speedDisplay').textContent = settings.speedMultiplier.toFixed(1) + 'x';
+  
+  showToast(`难度已设置为：${difficulty === 'easy' ? '简单' : difficulty === 'normal' ? '普通' : '困难'}`);
+}
+
+function updateBombRatio(value) {
+  customBombRatio = parseInt(value);
+  document.getElementById('bombRatioDisplay').textContent = value + '%';
+}
+
+function updateGameSpeed(value) {
+  customSpeedMultiplier = parseInt(value) / 100;
+  document.getElementById('speedDisplay').textContent = customSpeedMultiplier.toFixed(1) + 'x';
+}
+
+// ==================== 游戏配置 ====================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const gameConfig = {
+  width: 700,
+  height: 500,
+  basketWidth: 100,
+  basketHeight: 70,
+  basketSpeed: 8,
+  itemMinSpeed: 2,
+  itemMaxSpeed: 5,
+  spawnInterval: 800,
+  gameDuration: 60,
+};
+
+function getItemTypes() {
+  const bombWeight = customBombRatio;
+  const otherWeight = 100 - bombWeight;
+  
+  return [
+    { emoji: '🥮', points: 10, weight: otherWeight * 0.3, size: 45, name: '传统月饼' },
+    { emoji: '🤖', points: 20, weight: otherWeight * 0.2, size: 45, name: 'AI月饼' },
+    { emoji: '🏮', points: 15, weight: otherWeight * 0.15, size: 40, name: '幸运灯笼' },
+    { emoji: '💎', points: 50, weight: otherWeight * 0.05, size: 35, name: '福利宝石' },
+    { emoji: '⚡', points: 30, weight: otherWeight * 0.1, size: 38, name: 'AI能量' },
+    { emoji: '💣', points: -20, weight: bombWeight, size: 40, name: '炸弹' },
+  ];
+}
+
+let gameState = {
+  running: false,
+  score: 0,
+  combo: 0,
+  maxCombo: 0,
+  timeLeft: 60,
+  basket: { x: 300, y: 420 },
+  items: [],
+  particles: [],
+  comboTexts: [],
+  lastSpawn: 0,
+  keys: { left: false, right: false },
+};
+
+const playerNames = ['中秋达人', '月饼侠', 'AI探索者', '月光骑士', '未来创造者', '智能先锋', '科技玉兔', '数字嫦娥', 'AI月饼师', '月光宝盒'];
+let currentPlayerName = '';
+let currentGameResult = null;
+
+function generatePlayerName() {
+  currentPlayerName = playerNames[Math.floor(Math.random() * playerNames.length)] + Math.floor(Math.random() * 1000);
+  document.getElementById('playerName').textContent = currentPlayerName;
+  return currentPlayerName;
+}
+
+function initGame() {
+  gameState = {
+    running: false,
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    timeLeft: gameConfig.gameDuration,
+    basket: { x: gameConfig.width / 2 - gameConfig.basketWidth / 2, y: gameConfig.height - 80 },
+    items: [],
+    particles: [],
+    comboTexts: [],
+    lastSpawn: 0,
+    keys: { left: false, right: false },
+  };
+  updateUI();
+}
+
+function startGame() {
+  generatePlayerName();
+  
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('leaderboardScreen').classList.add('hidden');
+  
+  initGame();
+  gameState.running = true;
+  gameLoop();
+  
+  const totalGames = parseInt(document.getElementById('totalGames').textContent) + 1;
+  document.getElementById('totalGames').textContent = totalGames;
+  
+  const timer = setInterval(() => {
+    if (!gameState.running) {
+      clearInterval(timer);
+      return;
+    }
+    gameState.timeLeft--;
+    updateUI();
+    if (gameState.timeLeft <= 0) {
+      clearInterval(timer);
+      endGame();
+    }
+  }, 1000);
+}
+
+function gameLoop() {
+  if (!gameState.running) return;
+
+  ctx.clearRect(0, 0, gameConfig.width, gameConfig.height);
+
+  drawBackground();
+  updateItems();
+  drawItems();
+  updateParticles();
+  drawParticles();
+  drawBasket();
+  updateComboTexts();
+  drawComboTexts();
+
+  if (gameState.keys.left) {
+    gameState.basket.x = Math.max(0, gameState.basket.x - gameConfig.basketSpeed);
+  }
+  if (gameState.keys.right) {
+    gameState.basket.x = Math.min(gameConfig.width - gameConfig.basketWidth, gameState.basket.x + gameConfig.basketSpeed);
+  }
+
+  const now = Date.now();
+  const currentSpawnInterval = gameConfig.spawnInterval / customSpeedMultiplier;
+  if (now - gameState.lastSpawn > currentSpawnInterval) {
+    spawnItem();
+    gameState.lastSpawn = now;
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+function drawBackground() {
+  ctx.fillStyle = 'rgba(45, 27, 105, 0.3)';
+  ctx.beginPath();
+  ctx.moveTo(0, gameConfig.height);
+  ctx.lineTo(0, 350);
+  ctx.quadraticCurveTo(150, 280, 300, 320);
+  ctx.quadraticCurveTo(450, 360, 600, 300);
+  ctx.quadraticCurveTo(650, 280, 700, 310);
+  ctx.lineTo(gameConfig.width, gameConfig.height);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+  ctx.beginPath();
+  ctx.ellipse(200, 200, 120, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(500, 150, 100, 25, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function spawnItem() {
+  const itemTypes = getItemTypes();
+  const totalWeight = itemTypes.reduce((sum, item) => sum + item.weight, 0);
+  let random = Math.random() * totalWeight;
+  let selectedItem;
+
+  for (const item of itemTypes) {
+    random -= item.weight;
+    if (random <= 0) {
+      selectedItem = item;
+      break;
+    }
+  }
+
+  const item = {
+    ...selectedItem,
+    x: Math.random() * (gameConfig.width - selectedItem.size),
+    y: -selectedItem.size,
+    speed: (gameConfig.itemMinSpeed + Math.random() * (gameConfig.itemMaxSpeed - gameConfig.itemMinSpeed)) * customSpeedMultiplier,
+    rotation: 0,
+    rotationSpeed: (Math.random() - 0.5) * 0.1,
+  };
+
+  gameState.items.push(item);
+}
+
+function updateItems() {
+  for (let i = gameState.items.length - 1; i >= 0; i--) {
+    const item = gameState.items[i];
+    item.y += item.speed;
+    item.rotation += item.rotationSpeed;
+
+    if (
+      item.y + item.size > gameState.basket.y &&
+      item.y < gameState.basket.y + gameConfig.basketHeight &&
+      item.x + item.size > gameState.basket.x &&
+      item.x < gameState.basket.x + gameConfig.basketWidth
+    ) {
+      handleCatch(item);
+      gameState.items.splice(i, 1);
+      continue;
+    }
+
+    if (item.y > gameConfig.height) {
+      if (item.points > 0) {
+        gameState.combo = 0;
+        updateUI();
+      }
+      gameState.items.splice(i, 1);
+    }
+  }
+}
+
+function handleCatch(item) {
+  if (item.points > 0) {
+    gameState.combo++;
+    if (gameState.combo > gameState.maxCombo) {
+      gameState.maxCombo = gameState.combo;
+    }
+    
+    const comboBonus = Math.floor(gameState.combo / 5) * 5;
+    const totalPoints = item.points + comboBonus;
+    gameState.score += totalPoints;
+
+    createParticles(item.x + item.size / 2, item.y + item.size / 2, item.points > 30 ? '#00E5FF' : '#FFD700');
+
+    if (gameState.combo >= 3) {
+      gameState.comboTexts.push({
+        x: item.x + item.size / 2,
+        y: item.y,
+        text: `Combo x${gameState.combo}!`,
+        color: gameState.combo >= 10 ? '#00E5FF' : '#FFD700',
+        life: 60,
+      });
+    }
+
+    playSound('catch', item.points);
+  } else {
+    gameState.combo = 0;
+    gameState.score = Math.max(0, gameState.score + item.points);
+    createParticles(item.x + item.size / 2, item.y + item.size / 2, '#FF4444');
+    playSound('bomb');
+    
+    canvas.style.transform = 'translateX(5px)';
+    setTimeout(() => { canvas.style.transform = 'translateX(-5px)'; }, 50);
+    setTimeout(() => { canvas.style.transform = 'translateX(0)'; }, 100);
+  }
+
+  updateUI();
+}
+
+function drawItems() {
+  gameState.items.forEach(item => {
+    ctx.save();
+    ctx.translate(item.x + item.size / 2, item.y + item.size / 2);
+    ctx.rotate(item.rotation);
+    
+    if (item.points > 20) {
+      const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, item.size);
+      if (item.points > 30) {
+        gradient.addColorStop(0, 'rgba(0, 229, 255, 0.3)');
+        gradient.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      } else {
+        gradient.addColorStop(0, 'rgba(255, 215, 0, 0.3)');
+        gradient.addColorStop(1, 'rgba(255, 215, 0, 0)');
+      }
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(0, 0, item.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.font = `${item.size}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(item.emoji, 0, 0);
+    ctx.restore();
+  });
+}
+
+function drawBasket() {
+  const { x, y } = gameState.basket;
+  const w = gameConfig.basketWidth;
+  const h = gameConfig.basketHeight;
+
+  const gradient = ctx.createRadialGradient(x + w/2, y + h/2, 0, x + w/2, y + h/2, w);
+  gradient.addColorStop(0, 'rgba(255, 215, 0, 0.2)');
+  gradient.addColorStop(1, 'rgba(255, 215, 0, 0)');
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(x + w/2, y + h/2, w, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#8B4513';
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w - 10, y + h);
+  ctx.lineTo(x + 10, y + h);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#D2691E';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(139, 69, 19, 0.5)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x + (w / 5) * i, y);
+    ctx.lineTo(x + (w / 5) * i - 2, y + h);
+    ctx.stroke();
+  }
+  for (let i = 1; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y + (h / 3) * i);
+    ctx.lineTo(x + w - 5, y + (h / 3) * i);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#FFD700';
+  ctx.font = '20px serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🧺', x + w / 2, y - 5);
+}
+
+function createParticles(x, y, color) {
+  for (let i = 0; i < 15; i++) {
+    gameState.particles.push({
+      x: x,
+      y: y,
+      vx: (Math.random() - 0.5) * 8,
+      vy: (Math.random() - 0.5) * 8 - 2,
+      size: Math.random() * 4 + 2,
+      color: color,
+      life: 40,
+    });
+  }
+}
+
+function updateParticles() {
+  for (let i = gameState.particles.length - 1; i >= 0; i--) {
+    const p = gameState.particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.3;
+    p.life--;
+    if (p.life <= 0) {
+      gameState.particles.splice(i, 1);
+    }
+  }
+}
+
+function drawParticles() {
+  gameState.particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = p.life / 40;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function updateComboTexts() {
+  for (let i = gameState.comboTexts.length - 1; i >= 0; i--) {
+    const t = gameState.comboTexts[i];
+    t.y -= 1;
+    t.life--;
+    if (t.life <= 0) {
+      gameState.comboTexts.splice(i, 1);
+    }
+  }
+}
+
+function drawComboTexts() {
+  gameState.comboTexts.forEach(t => {
+    ctx.save();
+    ctx.globalAlpha = t.life / 60;
+    ctx.fillStyle = t.color;
+    ctx.font = 'bold 24px "Noto Serif SC", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(t.text, t.x, t.y);
+    ctx.restore();
+  });
+}
+
+let audioContext;
+function playSound(type, points) {
+  try {
+    if (!audioContext) {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    if (type === 'catch') {
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(points > 30 ? 800 : 600, audioContext.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(points > 30 ? 1200 : 900, audioContext.currentTime + 0.1);
+      gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.2);
+    } else if (type === 'bomb') {
+      oscillator.type = 'sawtooth';
+      oscillator.frequency.setValueAtTime(150, audioContext.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(50, audioContext.currentTime + 0.3);
+      gainNode.gain.setValueAtTime(0.15, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.3);
+    }
+  } catch (e) {
+    // 音频不可用时静默处理
+  }
+}
+
+function updateUI() {
+  document.getElementById('currentScore').textContent = gameState.score;
+  document.getElementById('comboCount').textContent = `x${gameState.combo}`;
+  document.getElementById('timeLeft').textContent = `${gameState.timeLeft}s`;
+  document.getElementById('timeBar').style.width = `${(gameState.timeLeft / gameConfig.gameDuration) * 100}%`;
+}
+
+function endGame() {
+  gameState.running = false;
+  
+  const totalGames = parseInt(document.getElementById('totalGames').textContent.replace(/,/g, ''));
+  document.getElementById('totalGames').textContent = totalGames.toLocaleString();
+  
+  const mooncakes = parseInt(document.getElementById('mooncakesCaught').textContent.replace(/,/g, '')) + gameState.score / 10;
+  document.getElementById('mooncakesCaught').textContent = Math.floor(mooncakes).toLocaleString();
+
+  const highest = parseInt(document.getElementById('highestScore').textContent.replace(/,/g, ''));
+  if (gameState.score > highest) {
+    document.getElementById('highestScore').textContent = gameState.score.toLocaleString();
+  }
+
+  const totalPlayers = parseInt(document.getElementById('totalPlayers').textContent.replace(/,/g, '')) + 1;
+  document.getElementById('totalPlayers').textContent = totalPlayers.toLocaleString();
+
+  saveScore(gameState.score);
+
+  document.getElementById('finalScore').textContent = gameState.score;
+  
+  const prizeResult = checkAndAwardPrize(gameState.score);
+  const expectedPrize = getPrizeLevel(gameState.score);
+  
+  let icon, title, reward, desc, statusHtml;
+  
+  if (prizeResult.awarded) {
+    icon = prizeResult.prize.icon;
+    reward = prizeResult.prize.name;
+    desc = prizeResult.prize.desc;
+    
+    if (gameState.score >= 800) {
+      title = 'AI大师!';
+    } else if (gameState.score >= 500) {
+      title = '出色表现!';
+    } else if (gameState.score >= 300) {
+      title = '很不错!';
+    } else if (gameState.score >= 100) {
+      title = '继续努力!';
+    } else {
+      title = '感谢参与!';
+    }
+    
+    statusHtml = `
+      <div class="mt-2 p-2 rounded-lg bg-green-500/20 border border-green-500/30">
+        <p class="text-xs text-green-300">
+          <i class="fas fa-check-circle mr-1"></i>
+          恭喜！奖品可联系组发兑现
+        </p>
+      </div>
+    `;
+    
+    currentGameResult = {
+      score: gameState.score,
+      prize: prizeResult.prize,
+      awarded: true
+    };
+    
+    setTimeout(() => {
+      showEmployeeInfoForm();
+    }, 2000);
+    
+  } else {
+    icon = '😔';
+    reward = `${expectedPrize.name}（已发完）`;
+    desc = '很遗憾，该等级奖品已被领完';
+    title = '奖品已发完';
+    
+    statusHtml = `
+      <div class="mt-2 p-2 rounded-lg bg-red-500/20 border border-red-500/30">
+        <p class="text-xs text-red-300">
+          <i class="fas fa-times-circle mr-1"></i>
+          您的分数达到${expectedPrize.name}标准，但奖品已被领完
+        </p>
+      </div>
+    `;
+    
+    currentGameResult = {
+      score: gameState.score,
+      prize: expectedPrize,
+      awarded: false
+    };
+  }
+
+  document.getElementById('endIcon').textContent = icon;
+  document.getElementById('endTitle').textContent = title;
+  document.getElementById('rewardText').textContent = reward;
+  document.getElementById('rewardDesc').textContent = desc;
+  document.getElementById('prizeStatus').innerHTML = statusHtml;
+  document.getElementById('endScreen').classList.remove('hidden');
+}
+
+function showEmployeeInfoForm() {
+  document.getElementById('employeeInfoModal').classList.remove('hidden');
+  document.getElementById('employeeName').value = '';
+  document.getElementById('employeeDepartment').value = '';
+  document.getElementById('employeeContact').value = '';
+  document.getElementById('employeeInfoError').classList.add('hidden');
+}
+
+function submitEmployeeInfo() {
+  const name = document.getElementById('employeeName').value.trim();
+  const department = document.getElementById('employeeDepartment').value.trim();
+  const contact = document.getElementById('employeeContact').value.trim();
+  
+  if (!name || !department || !contact) {
+    document.getElementById('employeeInfoError').classList.remove('hidden');
+    return;
+  }
+  
+  const employee = {
+    name: name,
+    department: department,
+    contact: contact
+  };
+  
+  if (currentGameResult && currentGameResult.awarded) {
+    saveWinner(employee, currentGameResult.score, currentGameResult.prize);
+  }
+  
+  document.getElementById('employeeInfoModal').classList.add('hidden');
+  
+  showToast('信息提交成功！奖品可联系组发兑现');
+}
+
+function skipEmployeeInfo() {
+  document.getElementById('employeeInfoModal').classList.add('hidden');
+  showToast('已跳过信息填写');
+}
+
+function getLeaderboard() {
+  const stored = localStorage.getItem('mooncakeLeaderboard');
+  if (stored) {
+    return JSON.parse(stored);
+  }
+  return [
+    { name: 'AI先锋', score: 1890, date: '2026-09-21' },
+    { name: '月光达人', score: 1560, date: '2026-09-21' },
+    { name: '月饼大师', score: 1320, date: '2026-09-21' },
+    { name: '未来之星', score: 1150, date: '2026-09-21' },
+    { name: '中秋使者', score: 980, date: '2026-09-21' },
+  ];
+}
+
+function saveScore(score) {
+  const leaderboard = getLeaderboard();
+  
+  leaderboard.push({
+    name: currentPlayerName,
+    score: score,
+    date: new Date().toISOString().split('T')[0],
+  });
+  
+  leaderboard.sort((a, b) => b.score - a.score);
+  leaderboard.splice(10);
+  
+  localStorage.setItem('mooncakeLeaderboard', JSON.stringify(leaderboard));
+}
+
+function showLeaderboard() {
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('leaderboardScreen').classList.remove('hidden');
+  
+  const leaderboard = getLeaderboard();
+  const list = document.getElementById('leaderboardList');
+  list.innerHTML = '';
+  
+  const medals = ['🥇', '🥈', '🥉'];
+  
+  leaderboard.forEach((entry, index) => {
+    const item = document.createElement('div');
+    item.className = 'leaderboard-item flex items-center justify-between p-3 rounded-xl bg-white/5';
+    
+    const medal = medals[index] || `<span class="text-gray-500 font-bold">${index + 1}</span>`;
+    const scoreColor = index === 0 ? 'text-moon-gold' : index === 1 ? 'text-gray-300' : index === 2 ? 'text-yellow-600' : 'text-gray-400';
+    
+    item.innerHTML = `
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">${medal}</span>
+        <div>
+          <p class="font-bold text-sm">${entry.name}</p>
+          <p class="text-xs text-gray-500">${entry.date}</p>
+        </div>
+      </div>
+      <span class="${scoreColor} font-bold text-lg">${entry.score}</span>
+    `;
+    
+    list.appendChild(item);
+  });
+}
+
+function closeLeaderboard() {
+  document.getElementById('leaderboardScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+}
+
+function shareScore() {
+  const text = `我在中秋AI月饼接接乐中获得了${gameState.score}分！快来挑战吧！`;
+  
+  if (navigator.share) {
+    navigator.share({
+      title: '中秋AI月饼接接乐',
+      text: text,
+      url: window.location.href,
+    });
+  } else {
+    navigator.clipboard.writeText(text + ' ' + window.location.href).then(() => {
+      showToast('成绩已复制到剪贴板！');
+    }).catch(() => {
+      showToast('分享链接：' + window.location.href);
+    });
+  }
+}
+
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastText').textContent = message;
+  toast.classList.remove('hidden');
+  setTimeout(() => {
+    toast.classList.add('hidden');
+  }, 3000);
+}
+
+// ==================== 鼠标/触摸控制 ====================
+canvas.addEventListener('mousemove', (e) => {
+  if (!gameState.running) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const mouseX = (e.clientX - rect.left) * scaleX;
+  gameState.basket.x = Math.max(0, Math.min(gameConfig.width - gameConfig.basketWidth, mouseX - gameConfig.basketWidth / 2));
+});
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (!gameState.running) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const touchX = (e.touches[0].clientX - rect.left) * scaleX;
+  gameState.basket.x = Math.max(0, Math.min(gameConfig.width - gameConfig.basketWidth, touchX - gameConfig.basketWidth / 2));
+}, { passive: false });
+
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (!gameState.running) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const touchX = (e.touches[0].clientX - rect.left) * scaleX;
+  gameState.basket.x = Math.max(0, Math.min(gameConfig.width - gameConfig.basketWidth, touchX - gameConfig.basketWidth / 2));
+}, { passive: false });
+
+// ==================== 键盘控制 ====================
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') gameState.keys.left = true;
+  if (e.key === 'ArrowRight') gameState.keys.right = true;
+});
+
+document.addEventListener('keyup', (e) => {
+  if (e.key === 'ArrowLeft') gameState.keys.left = false;
+  if (e.key === 'ArrowRight') gameState.keys.right = false;
+});
+
+// ==================== 初始化 ====================
+loadPrizeStock();
+initGame();
+updateWinnersPreview();
+resizeCanvas();
+
+setTimeout(() => {
+  showToast('欢迎参与中秋AI月饼接接乐！');
+}, 500);
+</script>
+
+</body>
+</html>
